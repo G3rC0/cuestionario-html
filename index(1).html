@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuestionario de HTML</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1b1f2a;--mu:#5d6577;--ac:#e34c26;--bd:#dfe3ec;--ok:#1a8f4c;--er:#c0392b;--code:#12151c;--ctx:#e8eaf0;--sel:#fff1ec;--okbg:#e6f6ec;--erbg:#fdeceb}
+@media(prefers-color-scheme:dark){:root{--bg:#12141a;--card:#1b1f2a;--tx:#eceef4;--mu:#9aa3b5;--bd:#2c3242;--sel:#33211c;--okbg:#14301f;--erbg:#3a1b19}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:6px 0}
+.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:14px 0}
+.mu{color:var(--mu);font-size:.9rem}
+.q{font-size:1.1rem;font-weight:600;margin:6px 0}
+pre{background:var(--code);color:var(--ctx);padding:12px;border-radius:8px;overflow-x:auto;font:14px/1.5 monospace;margin:10px 0}
+.opt{display:flex;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--tx);border:2px solid var(--bd);border-radius:10px;padding:12px;margin:8px 0;font:inherit;cursor:pointer}
+.opt:not(.lock):hover{border-color:var(--ac)}
+.opt.on{border-color:var(--ac);background:var(--sel)}
+.opt.lock{cursor:default}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--er);background:var(--erbg)}
+.fb{margin:10px 0 0;padding:10px 12px;border-radius:8px;font-size:.95rem;border:1px solid var(--bd)}
+.fb.good{background:var(--okbg);border-color:var(--ok)}
+.fb.bad{background:var(--erbg);border-color:var(--er)}
+.opt b{color:var(--ac);min-width:1.4em}
+.nav{display:flex;gap:10px}
+.btn{flex:1;background:var(--ac);color:#fff;border:0;border-radius:8px;padding:12px;font:600 1rem system-ui;cursor:pointer}
+.btn.g{background:var(--bd);color:var(--tx)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.score{font-size:2.4rem;font-weight:800;color:var(--ac);margin:0}
+.fail{border-left:5px solid var(--er)}
+.ok{color:var(--ok);font-weight:600}.er{color:var(--er);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>📝 Cuestionario de HTML</h1>
+<div class="bar"><i id="prog"></i></div>
+<p class="mu" id="count"></p>
+
+<section id="quiz">
+  <div class="card"><div class="q" id="q"></div><pre id="code" hidden></pre><div id="opts"></div><div id="fb" class="fb" hidden></div></div>
+  <p class="er" id="warn"></p>
+  <div class="nav"><button class="btn g" id="prev">← Anterior</button><button class="btn" id="next">Siguiente →</button></div>
+</section>
+
+<section id="res" hidden>
+  <div class="card"><p class="mu">Tu resultado</p><p class="score" id="score"></p><p id="verdict"></p></div>
+  <div id="fails"></div>
+  <button class="btn" id="again">Intentar de nuevo</button>
+</section>
+</main>
+
+<script>
+/* NOTA PARA OTRA IA: para agregar preguntas, añade objetos a Q.
+   Formato: {q:'pregunta', c:'código opcional', o:[correcta, mala1, mala2, mala3], e:'explicación'}
+   La respuesta correcta SIEMPRE va primera en "o": el programa mezcla los incisos solo. */
+const Q=[
+{q:'¿Qué significan las siglas HTML?',o:['HyperText Markup Language','HighText Machine Language','Hyperlink Text Management Layout','Home Tool Markup Language'],e:'HTML es HyperText Markup Language: un lenguaje de marcado para estructurar páginas web (no es un lenguaje de programación).'},
+{q:'¿Qué etiqueta define el título principal visible de una página?',o:['<h1>','<head>','<title>','<header>'],e:'<h1> es el encabezado de mayor jerarquía en la página. <title> solo aparece en la pestaña del navegador.'},
+{q:'¿Con qué etiqueta se escribe un párrafo de texto?',o:['<p>','<pr>','<par>','<text>'],e:'Los párrafos se escriben entre <p> y </p>.'},
+{q:'¿Qué extensión debe tener un archivo de página web en HTML?',o:['.html','.htmx','.web','.txt'],e:'Los archivos HTML se guardan con extensión .html (o .htm).'},
+{q:'¿Qué etiqueta provoca un salto de línea y no necesita cierre?',o:['<br>','<lb>','<break></break>','<nl/>'],e:'<br> es una etiqueta vacía: inserta un salto de línea y no lleva etiqueta de cierre.'},
+{q:'¿Qué atributo de <a> indica el destino del enlace?',o:['href','src','link','target'],e:'href guarda la dirección de destino. target solo indica dónde se abre.'},
+{q:'¿Qué etiqueta crea una lista con viñetas?',o:['<ul>','<ol>','<li>','<dl>'],e:'<ul> es la lista no ordenada (viñetas). <ol> es numerada y <li> es cada elemento.'},
+{q:'¿Para qué sirve el atributo alt de <img>?',o:['Mostrar un texto descriptivo si la imagen no carga','Cambiar el ancho de la imagen en pantalla','Indicar la ruta donde está el archivo','Aplicar un borde alrededor de la imagen'],e:'alt es el texto alternativo: aparece si la imagen falla y lo leen los lectores de pantalla. La ruta va en src.'},
+{q:'¿Dentro de qué etiqueta se escribe cada elemento de una lista?',o:['<li>','<item>','<ul>','<td>'],e:'Cada elemento de <ul> o <ol> va dentro de su propio <li>.'},
+{q:'¿Cómo se escribe un comentario en HTML?',o:['\x3C!-- comentario -->','// comentario','/* comentario */','# comentario'],e:'Los comentarios HTML van entre las marcas de apertura y cierre de comentario y el navegador no los muestra.'},
+{q:'¿Qué dibuja la etiqueta <hr>?',o:['Una línea horizontal separadora','Un salto de línea simple','Un recuadro vacío con borde','Un título de nivel bajo'],e:'<hr> dibuja una línea horizontal para separar contenido. Tampoco lleva cierre.'},
+{q:'Una frase debe marcarse como texto importante. ¿Qué etiqueta es la más adecuada?',o:['<strong>','<mark>','<small>','<span>'],e:'<strong> indica importancia. <mark> resalta, <small> reduce y <span> no tiene significado propio.'},
+{q:'¿Qué representa <th> dentro de una tabla?',o:['Una celda de encabezado','Una fila de datos','El título de la tabla','El borde de la celda'],e:'<th> es una celda de encabezado (negrita y centrada por defecto). El título de la tabla sería <caption>.'},
+{q:'¿Cómo se numeran los elementos de esta lista?',c:'<ol type="A">\n  <li>Excel</li>\n  <li>Word</li>\n</ol>',o:['A, B','1, 2','I, II','a, b'],e:'type="A" numera con letras mayúsculas. "1" sería números, "I" romanos y "a" letras minúsculas.'},
+{q:'¿Qué se verá en pantalla con este código?',c:'<p>H<sub>2</sub>O y x<sup>2</sup></p>',o:['El 2 de H bajado y el 2 de x elevado','El 2 de H elevado y el 2 de x bajado','Ambos 2 elevados sobre la línea','Ambos 2 con el tamaño normal'],e:'<sub> baja el texto (subíndice) y <sup> lo sube (superíndice).'},
+{q:'¿Qué hace el atributo controls en <audio controls>?',o:['Muestra los botones de reproducción','Reproduce el audio automáticamente','Repite el audio sin parar','Silencia el sonido al cargar'],e:'controls muestra el reproductor (play, pausa, volumen). Otros atributos (autoplay, loop, muted) hacen las demás acciones.'},
+{q:'¿Qué necesita existir en la página para que este enlace funcione?',c:'<a href="#contacto">Ir a contacto</a>',o:['Un elemento con id="contacto"','Un archivo llamado contacto.html','Una etiqueta <contacto> en el head','Un atributo name="#contacto" en body'],e:'Un enlace interno con # salta al elemento cuyo id coincide con el texto que sigue al #.'},
+{q:'¿Qué efecto tiene target="_blank" en un enlace?',o:['Abre el destino en una pestaña nueva','Descarga el archivo sin abrirlo','Bloquea el enlace para visitantes','Abre el destino en la misma pestaña'],e:'_blank abre el enlace en una pestaña nueva; el comportamiento por defecto es abrirlo en la misma.'},
+{q:'¿Para qué sirve <meta charset="UTF-8">?',o:['Mostrar bien tildes y caracteres especiales','Definir el idioma del texto de la página','Cambiar el tamaño de letra del documento','Indicar el autor de la página web'],e:'charset define la codificación de caracteres. El idioma se indica con lang en <html>.'},
+{q:'¿Dónde debe estar el archivo para que la imagen se muestre?',c:'<img src="recursos/imagen.jpg" alt="Foto">',o:['Dentro de recursos, al lado del archivo HTML','En cualquier carpeta de la computadora','Únicamente en el Escritorio del usuario','En la raíz del disco duro principal'],e:'Es una ruta relativa: la carpeta recursos debe estar junto al HTML, con el nombre y la extensión exactos.'},
+{q:'¿Qué error tiene este código?',c:'<ul>\n  <li>Uno</li>\n  Dos\n  <li>Tres</li>\n</ul>',o:['"Dos" está fuera de un <li>','Falta cerrar la etiqueta <ul>','Hay demasiados elementos <li>','<li> no puede ir dentro de <ul>'],e:'Dentro de <ul> o <ol> solo deben ir elementos <li>; el texto suelto es incorrecto.'},
+{q:'¿A qué elementos se aplica este estilo CSS?',c:'th, td { border: 1px solid black; }',o:['A las etiquetas <th> y <td>','Solo a <td> que estén dentro de <th>','Únicamente a la primera celda','A una clase llamada "th, td"'],e:'La coma separa selectores: el estilo se aplica a todos los <th> y a todos los <td>.'},
+{q:'¿Qué logra border-collapse: collapse en una tabla?',o:['Une los bordes de celdas vecinas en uno solo','Oculta todos los bordes de la tabla','Reduce el tamaño de la letra','Elimina las filas vacías de la tabla'],e:'Sin collapse cada celda dibuja su propio borde y se ven dobles; con collapse se fusionan.'},
+{q:'¿Por qué no se recomienda usar <font> en páginas nuevas?',o:['Está obsoleta en HTML5 y se reemplaza por CSS','Solo funciona en el navegador Safari','Impide que la página cargue rápido','Cambia el idioma de todo el texto'],e:'<font> es una etiqueta antigua y obsoleta. Hoy se usa font-family, font-size y color en CSS.'},
+{q:'¿Cuál es la diferencia entre <b> y <strong>?',o:['<strong> indica importancia; <b> solo da estilo visual','<b> marca importancia y <strong> solo da estilo visual','Ninguna: ambas son idénticas en función y significado','<strong> solo funciona dentro de un título <h1>'],e:'Ambas se ven en negrita, pero <strong> tiene valor semántico (importancia) y <b> es solo apariencia.'},
+{q:'¿Cuántas columnas ocupa la celda "Total"?',c:'<tr>\n  <td colspan="2">Total</td>\n  <td>50</td>\n</tr>',o:['Dos columnas','Una columna','Tres columnas','Dos filas'],e:'colspan="2" hace que la celda se extienda sobre dos columnas. Para filas se usa rowspan.'},
+{q:'¿Qué logra el atributo for en este código?',c:'<label for="mail">Correo</label>\n<input type="text" id="mail">',o:['Vincula la etiqueta con el campo que tiene ese id','Comprueba que lo escrito sea un correo válido','Define a qué servidor se envían los datos','Cambia el estilo del campo para que resalte'],e:'for debe coincidir con el id del campo: así, al pulsar el texto del label, se activa el campo.'},
+{q:'El archivo real es recursos/foto.jpg y la imagen no carga en un servidor. ¿Cuál es la causa más probable?',c:'<img src="Recursos/Foto.JPG" alt="Foto">',o:['Las mayúsculas de la ruta no coinciden con el archivo','Falta el atributo alt, que es obligatorio para cargar','Las imágenes JPG no funcionan en servidores web','La etiqueta <img> debe cerrarse con </img>'],e:'Muchos servidores distinguen mayúsculas y minúsculas en las rutas; deben ser idénticas al nombre real.'},
+{q:'¿Qué etiqueta semántica corresponde al bloque principal de enlaces de navegación?',o:['<nav>','<aside>','<section>','<footer>'],e:'<nav> agrupa los enlaces de navegación principales y ayuda a los lectores de pantalla.'},
+{q:'¿Qué problema tiene este fragmento?',c:'<p id="a">Hola</p>\n<p id="a">Mundo</p>\n<a href="#a">Ir</a>',o:['El id está repetido y debe ser único','El enlace necesita target="_blank" para funcionar','Los párrafos deben llevar un atributo name','El símbolo # no puede usarse en href'],e:'Un id debe ser único en toda la página. Con duplicados el enlace solo va al primero y el HTML es inválido.'}
+];
+const $=s=>document.getElementById(s),L='abcd';
+let P,A,cur;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function start(){P=Q.map(q=>({...q,o:shuffle(q.o.map((t,i)=>({t,ok:i===0})))}));A=Array(Q.length).fill(null);cur=0;$('quiz').hidden=false;$('res').hidden=true;draw()}
+function draw(){
+  const q=P[cur];
+  $('q').textContent=(cur+1)+'. '+q.q;
+  $('code').hidden=!q.c;$('code').textContent=q.c||'';
+  $('opts').innerHTML='';
+  const done=A[cur]!==null,k=q.o.findIndex(o=>o.ok);
+  q.o.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt'+(done?' lock':'')+(done&&i===k?' right':'')+(done&&i===A[cur]&&i!==k?' wrong':'');
+    const l=document.createElement('b');l.textContent=L[i]+')';
+    const t=document.createElement('span');t.textContent=o.t;
+    b.append(l,t);
+    if(!done)b.onclick=()=>{A[cur]=i;$('warn').textContent='';draw()};
+    $('opts').append(b)});
+  const fb=$('fb');fb.hidden=!done;
+  if(done){const good=A[cur]===k;
+    fb.className='fb '+(good?'good':'bad');
+    fb.textContent=(good?'✔ ¡Correcto! ':'✖ Incorrecto. La respuesta correcta es '+L[k]+'). ')+q.e}
+  $('prog').style.width=((A.filter(x=>x!==null).length)/Q.length*100)+'%';
+  $('count').textContent='Pregunta '+(cur+1)+' de '+Q.length+' · Respondidas: '+A.filter(x=>x!==null).length;
+  $('prev').disabled=cur===0;$('next').disabled=!done;
+  $('next').textContent=cur===Q.length-1?'Ver resultado ✔':'Siguiente →';
+}
+$('prev').onclick=()=>{cur--;draw()};
+$('next').onclick=()=>{
+  if(cur<Q.length-1){cur++;draw();return}
+  const f=A.map((x,i)=>x===null?i+1:0).filter(Boolean);
+  if(f.length){$('warn').textContent='Te falta responder: '+f.join(', ');return}
+  finish()};
+function finish(){
+  const bad=P.filter((q,i)=>!q.o[A[i]].ok);
+  const n=Q.length-bad.length,nota=Math.round(n/Q.length*100);
+  $('quiz').hidden=true;$('res').hidden=false;$('prog').style.width='100%';$('count').textContent='Cuestionario terminado';
+  $('score').textContent=n+' / '+Q.length+' ('+nota+'/100)';
+  $('verdict').textContent=nota>=90?'¡Excelente dominio de HTML! 🏆':nota>=70?'Muy bien, repasa los puntos fallados. 👍':nota>=51?'Aprobaste, pero conviene reforzar. 📚':'Necesitas repasar; revisa las explicaciones. 💪';
+  const box=$('fails');box.innerHTML='';
+  if(!bad.length){box.innerHTML='<div class="card"><b>¡Sin errores! No hay nada que repasar.</b></div>';return}
+  const h=document.createElement('h2');h.textContent='Repaso de las preguntas falladas ('+bad.length+')';box.append(h);
+  P.forEach((q,i)=>{
+    const mine=q.o[A[i]];if(mine.ok)return;
+    const c=document.createElement('div');c.className='card fail';
+    const t=document.createElement('div');t.className='q';t.textContent=(i+1)+'. '+q.q;c.append(t);
+    if(q.c){const p=document.createElement('pre');p.textContent=q.c;c.append(p)}
+    const a=document.createElement('p');a.className='er';a.textContent='Tu respuesta: '+L[A[i]]+') '+mine.t;
+    const k=q.o.findIndex(o=>o.ok),r=document.createElement('p');r.className='ok';r.textContent='Correcta: '+L[k]+') '+q.o[k].t;
+    const e=document.createElement('p');e.className='mu';e.textContent='💡 '+q.e;
+    c.append(a,r,e);box.append(c)});
+}
+$('again').onclick=()=>{start();scrollTo(0,0)};
+start();
+</script>
+</body>
+</html>
